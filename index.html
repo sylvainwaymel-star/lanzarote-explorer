@@ -1803,7 +1803,7 @@ const VS={day:null,hour:'best',ile:'',sect:'',mode:store.get('vmode','plage')};
 let VW=null,VBUSY=null,VERR='';
 const canaryNow=()=>{const f=new Intl.DateTimeFormat('en-CA',{timeZone:'Atlantic/Canary',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=t=>f.find(x=>x.type===t).value;return{day:`${g('year')}-${g('month')}-${g('day')}`,h:+g('hour')}};
 async function ventFetch(force){
-  const c=VW||store.get('vent2',null);
+  let c=VW||store.get('vent2',null);if(c&&c.v!==3){c=null;VW=null}
   if(c&&!VW)VW=c;
   if(!force&&c&&Date.now()-c.t<30*60e3)return;
   if(VBUSY)return VBUSY;
@@ -1812,16 +1812,18 @@ async function ventFetch(force){
   const get=u=>fetch(u,{...(typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(18000)}:{})}).then(r=>r.ok?r.json():r.json().catch(()=>({})).then(j=>Promise.reject(new Error(j.reason||('HTTP '+r.status)))));
   VBUSY=(async()=>{try{
     const [w,m]=await Promise.all([
-      get(`https://api.open-meteo.com/v1/forecast?${base}&hourly=${WV}&daily=sunshine_duration,daylight_duration,sunrise,sunset&wind_speed_unit=kmh&forecast_days=16`),
+      get(`https://api.open-meteo.com/v1/forecast?${base}&hourly=${WV}&daily=daylight_duration,sunrise,sunset&wind_speed_unit=kmh&forecast_days=16`),
       get(`https://marine-api.open-meteo.com/v1/marine?${base}&hourly=${MV}&forecast_days=8`).catch(e=>({err:e.message}))]);
     const W=[].concat(w), M=m.err?null:[].concat(m);
     if(W.length!==VB.length)throw new Error('réponse météo incomplète');
     const times=W[0].hourly.time, keep=times.map((t,i)=>{const h=+t.slice(11,13);return h>=VH0-1&&h<=VH1+1?i:-1}).filter(i=>i>=0);
     const T=keep.map(i=>times[i]);
     const pick=(o,vars)=>Object.fromEntries(vars.map(v=>[v,keep.map(i=>o.hourly[v]?o.hourly[v][i]:null)]));
-    const out={t:Date.now(),T,w:{},m:{},d:{},merr:m.err||null};
+    const out={v:3,t:Date.now(),T,w:{},m:{},d:{},merr:m.err||null};
     VB.forEach((b,i)=>{out.w[b.id]=pick(W[i],WV);
-      if(W[i].daily)out.d[b.id]=Object.fromEntries(W[i].daily.time.map((t,k)=>[t,{sun:W[i].daily.sunshine_duration[k],day:W[i].daily.daylight_duration[k],rise:(W[i].daily.sunrise[k]||'').slice(11,16),set:(W[i].daily.sunset[k]||'').slice(11,16)}]));
+      if(W[i].daily){const H=W[i].hourly,cl={};H.time.forEach((t,k)=>{if(!H.is_day[k]||H.cloud_cover[k]==null)return;const d=t.slice(0,10);(cl[d]=cl[d]||[]).push(H.cloud_cover[k])});
+        out.d[b.id]=Object.fromEntries(W[i].daily.time.map((t,k)=>{const c=cl[t],day=W[i].daily.daylight_duration[k];const mean=c&&c.length?c.reduce((x,y)=>x+y,0)/c.length:null;
+          return [t,{sun:mean==null||day==null?null:day*(1-mean/100),cloud:mean,day,rise:(W[i].daily.sunrise[k]||'').slice(11,16),set:(W[i].daily.sunset[k]||'').slice(11,16)}]}))}
       if(M&&M[i]&&M[i].hourly){const mt=M[i].hourly.time,ix=Object.fromEntries(mt.map((t,k)=>[t,k]));out.m[b.id]=Object.fromEntries(MV.map(v=>[v,T.map(t=>ix[t]==null?null:M[i].hourly[v][ix[t]])]))}});
     VW=out;VERR='';store.set('vent2',out);
   }catch(e){VERR=e.message||'erreur réseau'}finally{VBUSY=null}})();
@@ -1884,7 +1886,7 @@ function vZoneTable(day){
 function vSkyLine(id,day){
   const d=vSunDay(id,day),c=vClear(id,day);
   if(!d&&!c)return '';
-  return `☀️ ${d?`<b>≈ ${fh(d.sun)} de soleil</b> sur ${fh(d.day)} de jour (${d.rise} – ${d.set})`:'soleil non disponible'}${c?` · ciel le plus dégagé <b>${c.h} h – ${c.h+2} h</b> (≈ ${Math.round(c.c)} % de nuages)`:''}`;
+  return `☀️ ${d?`<b>≈ ${fh(d.sun)} de soleil</b> sur ${fh(d.day)} de jour (${d.rise} – ${d.set}), ciel couvert à ${Math.round(d.cloud)} % en moyenne`:'soleil non disponible'}${c?` · ciel le plus dégagé <b>${c.h} h – ${c.h+2} h</b> (≈ ${Math.round(c.c)} % de nuages)`:''}`;
 }
 /* prévisions heure par heure d'une plage (confort sur le sable, 10 h – 17 h) */
 function vHours(b,x){
@@ -1982,7 +1984,7 @@ function renderVent(){
    const strip=bl&&idx.length?`<div class="vhr vskyhr" aria-label="Ciel heure par heure à Playa Blanca">${idx.map(y=>{const w={cloud_cover:bl.cloud_cover[y.k],precipitation_probability:bl.precipitation_probability[y.k],precipitation:bl.precipitation[y.k]};return `<div><small>${y.h} h</small><span class="vsky">${vSky(w)}</span><small>${w.cloud_cover==null?'–':Math.round(w.cloud_cover)+' %'}</small></div>`}).join('')}</div>`:'';
    const line=vSkyLine('blanca',VS.day);
    const zv=vZoneVerdict(VS.day);
-   $('#vsky').innerHTML=line||sec.length||zv?`<div class="box vskybox"><h4>🧭 Nord, sud, ouest ? · ${vDate(VS.day)}</h4>${zv?`<p>${zv}</p>${vZoneTable(VS.day)}<p class="note">Note = meilleur confort sur 2 h dans la zone (vent, abri, température, pluie, nuages) ; ☀️ = heures de soleil prévues, moyenne des plages.</p>`:''}<h4 style="margin-top:10px">☀️ Soleil et nuages</h4>${line?`<p>Playa Blanca : ${line}.</p>`:''}${strip}<p class="note">Couverture nuageuse et durée d'ensoleillement prévues par Open-Meteo : la couche nuageuse se forme et se dissipe vite aux Canaries, fiable surtout à 1 ou 2 jours.</p></div>`:'';}
+   $('#vsky').innerHTML=line||sec.length||zv?`<div class="box vskybox"><h4>🧭 Nord, sud, ouest ? · ${vDate(VS.day)}</h4>${zv?`<p>${zv}</p>${vZoneTable(VS.day)}<p class="note">Note = meilleur confort sur 2 h dans la zone (vent, abri, température, pluie, nuages) ; ☀️ = heures de soleil estimées d'après la couverture nuageuse prévue (moyenne des plages).</p>`:''}<h4 style="margin-top:10px">☀️ Soleil et nuages</h4>${line?`<p>Playa Blanca : ${line}.</p>`:''}${strip}<p class="note">Couverture nuageuse prévue par Open-Meteo. Heures de soleil = durée du jour × part de ciel dégagé : une estimation, pas une mesure. Aux Canaries la couche nuageuse se forme et se dissipe vite : fiable surtout à 1 ou 2 jours.</p></div>`:'';}
   vMapUpdate(res,list);
   $('#vlist').innerHTML=res.length?res.map(vCard).join(''):`<div class="empty">Aucune plage à proposer avec ces critères${VS.mode==='baignade'?' (mode repérage baignade : tous les sites sont écartés à ce moment)':''}.</div>`;
   const out=list.length-res.length;
