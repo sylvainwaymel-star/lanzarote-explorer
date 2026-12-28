@@ -1013,7 +1013,7 @@ footer{padding:20px 0 30px;font-size:12.5px;color:var(--mute)}
 .vpop b{font-family:var(--serif);font-size:16px;display:block;margin-bottom:2px}.vpop .vbtn{margin-top:8px}.vpop .btn{min-height:36px;font-size:13px;padding:6px}
 .lbl{background:none;border:0;box-shadow:none;font:600 11px var(--sans);color:light-dark(#4a4338,#d9d0c1);text-shadow:0 0 3px light-dark(#fff,#000),0 0 3px light-dark(#fff,#000);white-space:nowrap}.lbl::before{display:none}
 .vleg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin-bottom:6px}.vleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
-.vhr{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;text-align:center;font-size:11px}.vhr div{border-radius:7px;padding:3px 0 2px;background:var(--sand)}.vhr div.on{outline:2px solid var(--ocean)}.vhr .vsky{display:block;font-size:14px;line-height:1.2}.vskybox h4{margin:0 0 4px}.vzones{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;text-align:center;font-size:12px}.vzones div{background:var(--sand);border-radius:8px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}.vzones div.on{outline:2px solid var(--ocean)}.vzones .vsc{width:30px;height:30px;font-size:13px}.vskybox p{margin:4px 0}.vskyhr{margin:6px 0}
+.vhr{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;text-align:center;font-size:11px}.vhr div{border-radius:7px;padding:3px 0 2px;background:var(--sand)}.vhr div.on{outline:2px solid var(--ocean)}.vhr .vsky{display:block;font-size:14px;line-height:1.2}.vskybox h4{margin:0 0 4px}.vwhy{margin:6px 0 0;font-size:13.5px;line-height:1.45}.vzones{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;text-align:center;font-size:12px}.vzones div{background:var(--sand);border-radius:8px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}.vzones div.on{outline:2px solid var(--ocean)}.vzones .vsc{width:30px;height:30px;font-size:13px}.vskybox p{margin:4px 0}.vskyhr{margin:6px 0}
 .vhr b{display:block;font-size:12.5px;color:#fff;border-radius:5px;margin:1px 3px}.vhr b.s4{background:#2f7a52}.vhr b.s3{background:#5f8f3a}.vhr b.s2{background:#b07a12}.vhr b.s1{background:#a8452a}.vhr b.na{background:#9a948b}
 .vhr svg{width:12px;height:12px;vertical-align:-2px}.vhr small{display:block;color:var(--mute);font-size:10.5px}
 .vb.hl{outline:2px solid var(--terra)}
@@ -1258,8 +1258,6 @@ section.blk{padding:25px 0 6px}.sh{gap:6px;margin-bottom:12px}.sh h2{font-size:c
         <select id="vile" aria-label="Île"><option value="">Les deux îles</option><option>Lanzarote</option><option>La Graciosa</option></select>
         <select id="vsect" aria-label="Secteur"></select>
       </div>
-      <div class="vbar" id="vmode"><button class="pill" data-vm="plage">🏖️ Sur le sable</button><button class="pill" data-vm="baignade">🏊 Repérage baignade</button></div>
-      <p class="vex" id="vmodetxt" hidden style="margin-top:0">Repérage seulement : on écarte les sites déconseillés et ceux où la houle au large donne un signal de vigilance. Aucun classement ne dit qu'une baignade est sûre : drapeau, surveillance et état de la mer sont à vérifier sur place.</p>
       <div id="vmsg"></div>
       <div class="vtools"><span id="vupd">Prévisions non chargées</span><button class="btn" data-vref>↻ Actualiser</button></div>
       <div id="vnow"></div>
@@ -1797,13 +1795,13 @@ function rankBeaches(beaches,weatherById,marineById={},localById={},mode="plage"
 return {scoreBeach,rankBeaches,relation,directionLabel}})();
 const VB=D.vent.beaches, VBid=Object.fromEntries(VB.map(b=>[b.id,b]));
 const WV=['wind_speed_10m','wind_direction_10m','wind_gusts_10m','temperature_2m','apparent_temperature','precipitation_probability','precipitation','cloud_cover','is_day','sunshine_duration'];
-const MV=['wave_height','wave_direction','swell_wave_height','swell_wave_direction','swell_wave_period'];
+const MV=['wave_height','wave_direction','swell_wave_height','swell_wave_direction','swell_wave_period','sea_surface_temperature'];
 const VH0=10,VH1=17; // créneaux proposés : 10 h – 17 h
-const VS={day:null,hour:'best',ile:'',sect:'',mode:store.get('vmode','plage')};
+const VS={day:null,hour:'best',ile:'',sect:'',mode:'plage'};
 let VW=null,VBUSY=null,VERR='';
 const canaryNow=()=>{const f=new Intl.DateTimeFormat('en-CA',{timeZone:'Atlantic/Canary',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=t=>f.find(x=>x.type===t).value;return{day:`${g('year')}-${g('month')}-${g('day')}`,h:+g('hour')}};
 async function ventFetch(force){
-  let c=VW||store.get('vent2',null);if(c&&c.v!==3){c=null;VW=null}
+  let c=VW||store.get('vent2',null);if(c&&c.v!==4){c=null;VW=null}
   if(c&&!VW)VW=c;
   if(!force&&c&&Date.now()-c.t<30*60e3)return;
   if(VBUSY)return VBUSY;
@@ -1819,12 +1817,12 @@ async function ventFetch(force){
     const times=W[0].hourly.time, keep=times.map((t,i)=>{const h=+t.slice(11,13);return h>=VH0-1&&h<=VH1+1?i:-1}).filter(i=>i>=0);
     const T=keep.map(i=>times[i]);
     const pick=(o,vars)=>Object.fromEntries(vars.map(v=>[v,keep.map(i=>o.hourly[v]?o.hourly[v][i]:null)]));
-    const out={v:3,t:Date.now(),T,w:{},m:{},d:{},merr:m.err||null};
+    const out={v:4,t:Date.now(),T,w:{},m:{},d:{},merr:m.err||null};
     VB.forEach((b,i)=>{out.w[b.id]=pick(W[i],WV);
       if(W[i].daily){const H=W[i].hourly,cl={};H.time.forEach((t,k)=>{if(!H.is_day[k]||H.cloud_cover[k]==null)return;const d=t.slice(0,10);(cl[d]=cl[d]||[]).push(H.cloud_cover[k])});
         out.d[b.id]=Object.fromEntries(W[i].daily.time.map((t,k)=>{const c=cl[t],day=W[i].daily.daylight_duration[k];const mean=c&&c.length?c.reduce((x,y)=>x+y,0)/c.length:null;
           return [t,{sun:mean==null||day==null?null:day*(1-mean/100),cloud:mean,day,rise:(W[i].daily.sunrise[k]||'').slice(11,16),set:(W[i].daily.sunset[k]||'').slice(11,16)}]}))}
-      if(M&&M[i]&&M[i].hourly){const mt=M[i].hourly.time,ix=Object.fromEntries(mt.map((t,k)=>[t,k]));out.m[b.id]=Object.fromEntries(MV.map(v=>[v,T.map(t=>ix[t]==null?null:M[i].hourly[v][ix[t]])]))}});
+      if(M&&M[i]&&M[i].hourly){const mt=M[i].hourly.time,ix=Object.fromEntries(mt.map((t,k)=>[t,k]));out.m[b.id]=Object.fromEntries(MV.map(v=>[v,T.map(t=>ix[t]==null||!M[i].hourly[v]?null:M[i].hourly[v][ix[t]])]))}});
     VW=out;VERR='';store.set('vent2',out);
   }catch(e){VERR=e.message||'erreur réseau'}finally{VBUSY=null}})();
   return VBUSY;
@@ -1876,13 +1874,37 @@ function vZoneVerdict(day){
   const Z=vZones(day);if(!Z.length)return '';
   const top=Z[0],sunTop=[...Z].filter(z=>z.sunAvg!=null).sort((a,b)=>b.sunAvg-a.sunAvg)[0];
   let t=`👉 Ce jour-là, plutôt <b>${VZT[top.z]}</b>`+(top.best?` : meilleur confort ${top.best.s}/100 à ${esc(VBid[top.best.r.id].nom)} (${top.best.slot} h – ${top.best.slot+2} h)`:'')+(top.sunAvg!=null?`, ≈ ${fh(top.sunAvg)} de soleil`:'')+'.';
+  const low=[...Z].filter(z=>z.best).sort((a,b)=>a.best.s-b.best.s)[0];
+  if(top.best){const wt=vWhy(top.best),d=top.best.r.direction;
+    t+=` <br><b>Pourquoi :</b> vent de ${esc(d)} prévu ; à ${esc(VBid[top.best.r.id].nom)}, ${esc((wt.pos.slice(0,2).join(', ')||'conditions correctes'))}.`;
+    if(low&&low.z!==top.z&&top.best.s-low.best.s>=10){const wl=vWhy(low.best);t+=` Dans ${VZT[low.z].replace(/ \(.*\)/,'')}, la meilleure plage n'a que ${low.best.s}/100${wl.neg.length?' ('+esc(wl.neg.slice(0,2).join(', '))+')':''}.`}}
   if(sunTop&&sunTop.z!==top.z&&sunTop.sunAvg-(top.sunAvg||0)>=3600)t+=` Le plus ensoleillé reste ${VZT[sunTop.z]} (≈ ${fh(sunTop.sunAvg)}), mais plus venté ou moins confortable.`;
   return t;
 }
 function vZoneTable(day){
   const Z=vZones(day);if(Z.length<2)return '';
-  return `<div class="vzones">${Z.map((z,i)=>`<div class="${i===0?'on':''}"><b>${esc(z.z)}</b><span class="vsc ${z.best?vCls(z.best.s):''}">${z.best?z.best.s:'–'}</span><small>${z.sunAvg!=null?'☀️ '+fh(z.sunAvg):'☀️ ?'}</small></div>`).join('')}</div>`;
+  return `<div class="vzones">${Z.map((z,i)=>`<div class="${i===0?'on':''}"><b>${esc(z.z)}</b><span class="vsc ${z.best?vCls(z.best.s):''}">${z.best?z.best.s:'–'}</span><small>${z.sunAvg!=null?'☀️ '+fh(z.sunAvg):'☀️ ?'}</small>${z.best&&vSea(z.best.r.id,z.best.k)!=null?`<small>🌡️ eau ${Math.round(vSea(z.best.r.id,z.best.k))} °C</small>`:''}</div>`).join('')}</div>`;
 }
+/* explication en clair d'un classement */
+function vWhy(x){
+  const r=x.r,[w,m]=vAt(r.id,x.k),pos=[],neg=[],dir=r.direction,ws=Math.round(w.wind_speed_10m),g=Math.round(w.wind_gusts_10m),f=r.abriFacteurHeuristique;
+  if(w.wind_speed_10m!=null){
+    if(ws<12)pos.push(`vent faible (${ws} km/h)`);
+    else if(f!=null&&f<.7)pos.push(`plage abritée du vent de ${dir} par le relief ou la côte (abri estimé), alors qu'il souffle à ${ws} km/h`);
+    else if(f!=null&&f<.85)pos.push(`plage en partie abritée du vent de ${dir} (${ws} km/h)`);
+    else if(ws>=20)neg.push(`plage exposée au vent de ${dir} (${ws} km/h)`);
+    if(r.relationVent==='mer'&&ws>=15)neg.push('le vent arrive de la mer, de face : sable qui vole possible');
+    if(r.relationVent==='terre'&&ws>=12)pos.push('le vent vient de la terre : moins de sable qui vole');
+    if(g>=35)neg.push(`rafales jusqu'à ${g} km/h`);
+  }
+  const c=w.cloud_cover;if(c!=null){if(c<30)pos.push(`ciel dégagé (${Math.round(c)} % de nuages)`);else if(c>65)neg.push(`ciel plutôt couvert (${Math.round(c)} % de nuages)`)}
+  if(w.precipitation_probability>=40)neg.push(`risque d'averse (${w.precipitation_probability} %)`);
+  const a=w.apparent_temperature;if(a!=null){if(a>=23)pos.push(`il fera bon (${Math.round(a)} °C ressentis)`);else if(a<19)neg.push(`frais (${Math.round(a)} °C ressentis)`)}
+  const h=r.houleAuLargeM;if(h!=null){if(h<=1.2)pos.push('mer peu agitée au large');else if(h>=2)neg.push(`houle forte au large (${fr1(h)} m)`)}
+  return {pos,neg};
+}
+const vWhyHTML=x=>{const {pos,neg}=vWhy(x);return (pos.length?`<p class="vwhy">✅ <b>Pourquoi ici :</b> ${esc(pos.join(' ; '))}.</p>`:'')+(neg.length?`<p class="vwhy">➖ <b>Moins bien :</b> ${esc(neg.join(' ; '))}.</p>`:'')};
+const vSea=(id,k)=>{const m=VW.m[id];const t=m&&m.sea_surface_temperature?m.sea_surface_temperature[k]:null;return t==null?null:t};
 function vSkyLine(id,day){
   const d=vSunDay(id,day),c=vClear(id,day);
   if(!d&&!c)return '';
@@ -1937,7 +1959,8 @@ function vCard(x){
   const src=b.sources.filter(k=>D.vent.sources[k]).map(k=>`<a href="${esc(D.vent.sources[k].url)}" target="_blank" rel="noopener">${esc(D.vent.sources[k].role)}</a>`).join(' · ');
   return `<article class="vb" id="vb-${r.id}"><div class="vh"><span class="vsc ${vCls(x.s)}">${x.s}</span><div><h3>${esc(b.nom)}</h3><small>${esc(b.secteur)}${b.ile!==b.secteur&&b.ile!=='Lanzarote'?' · '+esc(b.ile):''}</small></div></div>
   <div class="vl">${esc(r.label)}${x.slot!=null?` · meilleur créneau ${x.slot} h – ${x.slot+2} h`:''}</div>
-  <div class="vf"><span>🌬️ ${esc(r.direction)} ${Math.round(w.wind_speed_10m)} km/h</span> · <span>rafales ${Math.round(w.wind_gusts_10m)}</span> · ${vRel[r.relationVent]} · ${vAbri(r.abriFacteurHeuristique)}<br>${houle}${r.signalHoule?' · <b>signal de vigilance</b>':''} · ${Math.round(w.apparent_temperature)} °C ressentis${(l=>l?'<br>'+l:'')(vSkyLine(r.id,VS.day))}</div>
+  <div class="vf"><span>🌬️ ${esc(r.direction)} ${Math.round(w.wind_speed_10m)} km/h</span> · <span>rafales ${Math.round(w.wind_gusts_10m)}</span> · ${vRel[r.relationVent]} · ${vAbri(r.abriFacteurHeuristique)}<br>${houle}${r.signalHoule?' · <b>signal de vigilance</b>':''} · ${Math.round(w.apparent_temperature)} °C ressentis${(t=>t!=null?' · 🌡️ eau ≈ '+Math.round(t)+' °C':'')(m.sea_surface_temperature)}${(l=>l?'<br>'+l:'')(vSkyLine(r.id,VS.day))}</div>
+  ${vWhyHTML(x)}
   ${vHours(b,x)}
   ${warn.length?`<ul class="vw">${warn.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
   <div>${r.baignade==='exclue'?'<span class="vchk" style="margin-right:6px">🚫 Baignade déconseillée</span>':''}<span class="vchk">⚠️ Conditions locales non vérifiées</span></div>
@@ -1954,7 +1977,6 @@ function renderVent(){
   if(VS.sect&&!sect.includes(VS.sect))VS.sect='';
   $('#vsect').innerHTML=`<option value="">Tous les secteurs</option>`+sect.map(s=>`<option ${s===VS.sect?'selected':''}>${esc(s)}</option>`).join('');
   $('#vile').value=VS.ile;
-  $$('#vmode [data-vm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vm===VS.mode));$('#vmodetxt').hidden=VS.mode!=='baignade';
   const msg=$('#vmsg'),foot=$('#vfoot');
   foot.innerHTML=`<p>Prévisions horaires <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), point par point, fuseau des Canaries. La maille du modèle couvre parfois plusieurs plages voisines : pas de précision au mètre près.</p>
   <p>Orientation des plages et abris : base « Où aller à la plage ? » v1.0 du ${vDate(D.vent.date).replace(/^\S+ /,'')}, <b>estimés</b> d'après cartes et descriptions, non mesurés sur place. La houle est celle <b>au large</b> (pas au bord), la marée n'est pas prise en compte, et les drapeaux ou alertes officielles ne sont pas connus de l'appli : une alerte ou une fermeture passe avant ce classement.</p>
@@ -1969,7 +1991,7 @@ function renderVent(){
   const ahead=Math.round((new Date(VS.day)-new Date(now.day))/864e5);
   msg.innerHTML=(stale||VERR?`<div class="box alert"><h4>Prévisions pas à jour</h4><p>Données récupérées le ${new Date(VW.t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}${VERR?' (actualisation impossible : '+esc(VERR)+')':''}. Le classement n'est pas en temps réel. <button class="lnk" data-vref style="color:var(--ocean);font-weight:600;background:none;border:0">Actualiser</button></p></div>`:'')
    +(ahead>3?`<div class="box alert"><h4>Prévision à ${ahead} jours</h4><p>Simple tendance : le vent à plus de 3 jours change souvent. Revenez la veille ou le matin même.</p></div>`:'')
-   +(VW.merr?`<p class="vex">Houle indisponible (${esc(VW.merr)}) : le mode repérage baignade ne peut rien proposer.</p>`:'');
+   +(VW.merr?`<p class="vex">Houle et température de l'eau indisponibles (${esc(VW.merr)}).</p>`:'');
   $('#vday').innerHTML=days.map(d=>`<button class="pill" data-vd="${d}" aria-pressed="${d===VS.day}">${d===now.day?'Aujourd\'hui':vDate(d)}${(x=>x?' · ☀️ '+fh(x.sun):'')(vSunDay('blanca',d))}</button>`).join('');
   const hs=vDayIdx(VS.day).map(x=>x.h).filter(h=>VS.day!==now.day||h>=now.h);
   if(VS.hour!=='best'&&!hs.includes(VS.hour))VS.hour='best';
