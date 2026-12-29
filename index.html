@@ -1880,23 +1880,27 @@ function vClear(id,day){ // créneau de 2 h le plus dégagé entre 10 h et 17 h
 }
 const VZ={'Playa Blanca / Papagayo':'Sud','Puerto del Carmen / Los Ajaches':'Sud','Arrecife / aéroport':'Centre-est','Costa Teguise':'Centre-est','Nord et nord-est':'Nord','La Graciosa':'Nord','Ouest et nord-ouest':'Ouest'};
 const VZT={Sud:'le Sud (Playa Blanca, Papagayo, Puerto del Carmen)','Centre-est':'le Centre-est (Arrecife, Costa Teguise)',Nord:'le Nord (Arrieta, Órzola, La Graciosa)',Ouest:'l\'Ouest (Famara, El Golfo, Janubio)'};
+const vZScore=z=>(z.best?.s??0)+(z.sunAvg??0)/3600*3; // 1 h de soleil en plus = 3 points de confort
 function vZones(day){ // par grande zone : meilleur confort sur 2 h et soleil moyen
   const save=VS.mode;VS.mode='plage';const res=vRank(day,'best',VB);VS.mode=save;
   const Z={};for(const z of new Set(Object.values(VZ)))Z[z]={z,best:null,sun:[]};
   for(const x of res){const z=Z[VZ[VBid[x.r.id].secteur]];if(z&&(!z.best||x.s>z.best.s))z.best=x}
   for(const b of VB){const z=Z[VZ[b.secteur]],d=vSunDay(b.id,day);if(z&&d)z.sun.push(d.sun)}
   return Object.values(Z).map(z=>({...z,sunAvg:z.sun.length?z.sun.reduce((a,b)=>a+b,0)/z.sun.length:null})).filter(z=>z.best||z.sunAvg!=null)
-   .sort((a,b)=>((b.best?.s??0)+(b.sunAvg??0)/3600*2)-((a.best?.s??0)+(a.sunAvg??0)/3600*2));
+   .sort((a,b)=>vZScore(b)-vZScore(a));
 }
 function vZoneVerdict(day){
   const Z=vZones(day);if(!Z.length)return '';
   const top=Z[0],sunTop=[...Z].filter(z=>z.sunAvg!=null).sort((a,b)=>b.sunAvg-a.sunAvg)[0];
-  let t=`👉 Ce jour-là, plutôt <b>${VZT[top.z]}</b>`+(top.best?` : meilleur confort ${top.best.s}/100 à ${esc(VBid[top.best.r.id].nom)} (${top.best.slot} h – ${top.best.slot+2} h)`:'')+(top.sunAvg!=null?`, ≈ ${fh(top.sunAvg)} de soleil`:'')+'.';
+  const second=Z[1];
+  if(top.best&&Z.every(z=>z.best&&z.best.s>=80)&&top.best.s-Math.min(...Z.map(z=>z.best.s))<=6)return `👉 Bon partout ce jour-là. Le plus de soleil : <b>${esc(top.z)}</b>${top.sunAvg!=null?` (≈ ${fh(top.sunAvg)})`:''}, par exemple ${esc(VBid[top.best.r.id].nom)}, ${top.best.slot} h – ${top.best.slot+2} h.`;
+  let t=`👉 Plutôt <b>${VZT[top.z]}</b>`+(top.best?` : ${esc(VBid[top.best.r.id].nom)}, ${top.best.slot} h – ${top.best.slot+2} h`:'')+(top.sunAvg!=null?`, ≈ ${fh(top.sunAvg)} de soleil${sunTop&&sunTop.z===top.z&&Z.length>1?' (le plus ensoleillé)':''}`:'')+'.';
   const low=[...Z].filter(z=>z.best).sort((a,b)=>a.best.s-b.best.s)[0];
   if(top.best){const wt=vWhy(top.best),d=top.best.r.direction;
-    t+=` <br><b>Pourquoi :</b> vent de ${esc(d)} prévu ; à ${esc(VBid[top.best.r.id].nom)}, ${esc((wt.pos.slice(0,2).join(', ')||'conditions correctes'))}.`;
-    if(low&&low.z!==top.z&&top.best.s-low.best.s>=10){const wl=vWhy(low.best);t+=` Dans ${VZT[low.z].replace(/ \(.*\)/,'')}, la meilleure plage n'a que ${low.best.s}/100${wl.neg.length?' ('+esc(wl.neg.slice(0,2).join(', '))+')':''}.`}}
-  if(sunTop&&sunTop.z!==top.z&&sunTop.sunAvg-(top.sunAvg||0)>=3600)t+=` Le plus ensoleillé reste ${VZT[sunTop.z]} (≈ ${fh(sunTop.sunAvg)}), mais plus venté ou moins confortable.`;
+    const sh=x=>x.replace(/ par le relief ou la côte \(abri estimé\), alors qu'il souffle à \d+ km\/h/,'').replace(/ : moins de sable qui vole/,'');
+    t+=` Vent de ${esc(d)} : ${esc(sh(wt.pos[0]||'conditions correctes'))}.`;
+    if(low&&low.z!==top.z&&top.best.s-low.best.s>=10){const wl=vWhy(low.best);t+=` À éviter : ${esc(low.z)}${wl.neg.length?' ('+esc(wl.neg[0])+')':''}.`}}
+  if(sunTop&&sunTop.z!==top.z&&sunTop.sunAvg-(top.sunAvg||0)>=3600)t+=` Plus de soleil : ${esc(sunTop.z)}.`;
   return t;
 }
 function vZoneTable(day){
@@ -1926,7 +1930,7 @@ const vSea=(id,k)=>{const m=VW.m[id];const t=m&&m.sea_surface_temperature?m.sea_
 function vSkyLine(id,day){
   const d=vSunDay(id,day),c=vClear(id,day);
   if(!d&&!c)return '';
-  return `☀️ ${d?`<b>≈ ${fh(d.sun)} de soleil</b> sur ${fh(d.day)} de jour (${d.rise} – ${d.set}), ciel couvert à ${Math.round(d.cloud)} % en moyenne`:'soleil non disponible'}${c?` · ciel le plus dégagé <b>${c.h} h – ${c.h+2} h</b> (≈ ${Math.round(c.c)} % de nuages)`:''}`;
+  return `☀️ ${d?`<b>≈ ${fh(d.sun)} de soleil</b>`:'soleil ?'}${c?` · plus dégagé <b>${c.h} h – ${c.h+2} h</b>`:''}`;
 }
 /* prévisions heure par heure d'une plage (confort sur le sable, 10 h – 17 h) */
 function vHours(b,x){
@@ -1997,6 +2001,7 @@ function renderVent(){
   $('#vile').value=VS.ile;
   const msg=$('#vmsg'),foot=$('#vfoot');
   foot.innerHTML=`<p>Prévisions horaires <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), point par point, fuseau des Canaries. La maille du modèle couvre parfois plusieurs plages voisines : pas de précision au mètre près.</p>
+  <p>Note de zone = meilleur confort sur 2 h (vent, abri, température, pluie, nuages). Heures de soleil = durée du jour × part de ciel dégagé prévue : une estimation, fiable surtout à 1 ou 2 jours. Marées calculées d'après le niveau de la mer prévu, à ± 30 min : pas un annuaire officiel.</p>
   <p>Orientation des plages et abris : base « Où aller à la plage ? » v1.0 du ${vDate(D.vent.date).replace(/^\S+ /,'')}, <b>estimés</b> d'après cartes et descriptions, non mesurés sur place. La houle est celle <b>au large</b> (pas au bord), la marée n'est pas prise en compte, et les drapeaux ou alertes officielles ne sont pas connus de l'appli : une alerte ou une fermeture passe avant ce classement.</p>
   <p>Ne jamais se fier au vent de terre pour la baignade (risque de dérive vers le large), suivre la signalisation, surveiller les enfants. <a href="https://www.gobiernodecanarias.org/emergencias/alertas/consejos/mar/mar.html" target="_blank" rel="noopener">Consignes officielles</a> · Urgences <b>112</b>.</p>`;
   vUpd();
@@ -2024,7 +2029,7 @@ function renderVent(){
    const strip=bl&&idx.length?`<div class="vhr vskyhr" aria-label="Ciel heure par heure à Playa Blanca">${idx.map(y=>{const w={cloud_cover:bl.cloud_cover[y.k],precipitation_probability:bl.precipitation_probability[y.k],precipitation:bl.precipitation[y.k]};return `<div><small>${y.h} h</small><span class="vsky">${vSky(w)}</span><small>${w.cloud_cover==null?'–':Math.round(w.cloud_cover)+' %'}</small></div>`}).join('')}</div>`:'';
    const line=vSkyLine('blanca',VS.day);
    const zv=vZoneVerdict(VS.day);
-   $('#vsky').innerHTML=line||sec.length||zv?`<div class="box vskybox"><h4>🧭 Nord, sud, ouest ? · ${vDate(VS.day)}</h4>${zv?`<p>${zv}</p>${vZoneTable(VS.day)}<p class="note">Note = meilleur confort sur 2 h dans la zone (vent, abri, température, pluie, nuages) ; ☀️ = heures de soleil estimées d'après la couverture nuageuse prévue (moyenne des plages).</p>`:''}<h4 style="margin-top:10px">☀️ Soleil et nuages</h4>${line?`<p>Playa Blanca : ${line}.</p>`:''}${strip}${(t=>t?`<p>${t.replace('🌊 Marée','🌊 Marées à Playa Blanca :')}</p><p class="note">Horaires à ± 30 min (calculés d'après le niveau de la mer prévu par Open-Meteo, pas un annuaire officiel).</p>`:'')(vTideLine('blanca',VS.day))}<p class="note">Couverture nuageuse prévue par Open-Meteo. Heures de soleil = durée du jour × part de ciel dégagé : une estimation, pas une mesure. Aux Canaries la couche nuageuse se forme et se dissipe vite : fiable surtout à 1 ou 2 jours.</p></div>`:'';}
+   $('#vsky').innerHTML=line||sec.length||zv?`<div class="box vskybox"><h4>🧭 Nord, sud, ouest ? · ${vDate(VS.day)}</h4>${zv?`<p>${zv}</p>${vZoneTable(VS.day)}`:''}${line?`<p><b>Playa Blanca</b> · ${line}</p>`:''}${strip}${(t=>t?`<p>${t}</p>`:'')(vTideLine('blanca',VS.day))}</div>`:'';}
   vMapUpdate(res,list);
   $('#vlist').innerHTML=res.length?res.map(vCard).join(''):`<div class="empty">Aucune plage à proposer avec ces critères${VS.mode==='baignade'?' (mode repérage baignade : tous les sites sont écartés à ce moment)':''}.</div>`;
   const out=list.length-res.length;
