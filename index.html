@@ -1013,7 +1013,7 @@ footer{padding:20px 0 30px;font-size:12.5px;color:var(--mute)}
 .vpop b{font-family:var(--serif);font-size:16px;display:block;margin-bottom:2px}.vpop .vbtn{margin-top:8px}.vpop .btn{min-height:36px;font-size:13px;padding:6px}
 .lbl{background:none;border:0;box-shadow:none;font:600 11px var(--sans);color:light-dark(#4a4338,#d9d0c1);text-shadow:0 0 3px light-dark(#fff,#000),0 0 3px light-dark(#fff,#000);white-space:nowrap}.lbl::before{display:none}
 .vleg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin-bottom:6px}.vleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
-.vhr{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;text-align:center;font-size:11px}.vhr div{border-radius:7px;padding:3px 0 2px;background:var(--sand)}.vhr div.on{outline:2px solid var(--ocean)}.vhr .vsky{display:block;font-size:14px;line-height:1.2}.vskybox h4{margin:0 0 4px}.vwhy{margin:6px 0 0;font-size:13.5px;line-height:1.45}.vzones{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;text-align:center;font-size:12px}.vzones div{background:var(--sand);border-radius:8px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}.vzones div.on{outline:2px solid var(--ocean)}.vzones .vsc{width:30px;height:30px;font-size:13px}.vskybox p{margin:4px 0}.vskyhr{margin:6px 0}
+.vhr{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;text-align:center;font-size:11px}.vhr div{border-radius:7px;padding:3px 0 2px;background:var(--sand)}.vhr div.on{outline:2px solid var(--ocean)}.vhr .vsky{display:block;font-size:14px;line-height:1.2}.vskybox h4{margin:0 0 4px}.vact{margin:4px 0 6px}.vsug{margin:6px 0;line-height:2}.vsug .chip{border:0;cursor:pointer}.vwhy{margin:6px 0 0;font-size:13.5px;line-height:1.45}.vzones{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;text-align:center;font-size:12px}.vzones div{background:var(--sand);border-radius:8px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}.vzones div.on{outline:2px solid var(--ocean)}.vzones .vsc{width:30px;height:30px;font-size:13px}.vskybox p{margin:4px 0}.vskyhr{margin:6px 0}
 .vhr b{display:block;font-size:12.5px;color:#fff;border-radius:5px;margin:1px 3px}.vhr b.s4{background:#2f7a52}.vhr b.s3{background:#5f8f3a}.vhr b.s2{background:#b07a12}.vhr b.s1{background:#a8452a}.vhr b.na{background:#9a948b}
 .vhr svg{width:12px;height:12px;vertical-align:-2px}.vhr small{display:block;color:var(--mute);font-size:10.5px}
 .vb.hl{outline:2px solid var(--terra)}
@@ -1798,7 +1798,7 @@ const WV=['wind_speed_10m','wind_direction_10m','wind_gusts_10m','temperature_2m
 const MV=['wave_height','wave_direction','swell_wave_height','swell_wave_direction','swell_wave_period','sea_surface_temperature'];
 const MV2=[...MV,'sea_level_height_msl'];
 const VH0=10,VH1=17; // créneaux proposés : 10 h – 17 h
-const VS={day:null,hour:'best',ile:'',sect:'',mode:'plage'};
+const VS={day:null,hour:'best',ile:'',sect:'',mode:'plage',act:store.get('vact','plage')};
 let VW=null,VBUSY=null,VERR='';
 const canaryNow=()=>{const f=new Intl.DateTimeFormat('en-CA',{timeZone:'Atlantic/Canary',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=t=>f.find(x=>x.type===t).value;return{day:`${g('year')}-${g('month')}-${g('day')}`,h:+g('hour')}};
 /* marées : extrêmes du niveau de la mer prévu (heure par heure, interpolation parabolique) */
@@ -1899,9 +1899,43 @@ function vZoneVerdict(day){
   if(top.best){const wt=vWhy(top.best),d=top.best.r.direction;
     const sh=x=>x.replace(/ par le relief ou la côte \(abri estimé\), alors qu'il souffle à \d+ km\/h/,'').replace(/ : moins de sable qui vole/,'');
     t+=` Vent de ${esc(d)} : ${esc(sh(wt.pos[0]||'conditions correctes'))}.`;
-    if(low&&low.z!==top.z&&top.best.s-low.best.s>=10){const wl=vWhy(low.best);t+=` À éviter : ${esc(low.z)}${wl.neg.length?' ('+esc(wl.neg[0])+')':''}.`}}
+    if(low&&low.z!==top.z&&top.best.s-low.best.s>=10){const wl=vWhy(low.best);t+=` À éviter : ${esc(low.z)}${wl.neg.length?', '+esc(wl.neg[0]):''}.`}}
   if(sunTop&&sunTop.z!==top.z&&sunTop.sunAvg-(top.sunAvg||0)>=3600)t+=` Plus de soleil : ${esc(sunTop.z)}.`;
   return t;
+}
+/* rando et visite : météo moyenne de la zone (10 h – 17 h) et note adaptée */
+const VACT={plage:'🏖️ Plage',rando:'🥾 Rando',visite:'🏛️ Visite'};
+const VPZ={Sud:'Sud',Est:'Centre-est',Centre:'Centre-est',Nord:'Nord','La Graciosa':'Nord',Ouest:'Ouest'};
+function vZoneWx(day){
+  const idx=vDayIdx(day),Z={};
+  for(const b of VB){const z=VZ[b.secteur],w=VW.w[b.id];if(!z||!w)continue;const o=Z[z]=Z[z]||{z,ws:[],g:[],pp:[],pr:[],a:[],c:[],sun:[]};
+    for(const y of idx){const v=k=>w[k]?w[k][y.k]:null;if(v('wind_speed_10m')!=null){o.ws.push(v('wind_speed_10m'));o.g.push(v('wind_gusts_10m'));o.pp.push(v('precipitation_probability')??0);o.pr.push(v('precipitation')??0);o.a.push(v('apparent_temperature'));o.c.push(v('cloud_cover')??0)}}
+    const d=vSunDay(b.id,day);if(d)o.sun.push(d.sun)}
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,max=a=>a.length?Math.max(...a):null;
+  return Object.values(Z).filter(o=>o.ws.length).map(o=>({z:o.z,ws:avg(o.ws),g:max(o.g),pp:max(o.pp),pr:o.pr.reduce((x,y)=>x+y,0)/(o.ws.length/idx.length||1),a:avg(o.a),c:avg(o.c),sun:avg(o.sun)}));
+}
+function vActScore(o,act){
+  const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+  if(act==='rando')return Math.round(cl(100-cl((o.ws-18)*2.5,0,45)-cl((o.g-35)*1.5,0,30)-o.pp*.35-cl(o.pr*12,0,30)-cl((o.a-25)*4,0,25)-cl((14-o.a)*3,0,15),0,100));
+  return Math.round(cl(100-o.pp*.5-cl(o.pr*15,0,40)-cl((o.g-55)*1.5,0,20),0,100));
+}
+function vActWhy(o,act){
+  const p=[],n=[];
+  if(act==='rando'){if(o.ws<15)p.push('peu de vent');else if(o.ws>25)n.push(`vent soutenu (≈ ${Math.round(o.ws)} km/h)`);if(o.g>=40)n.push(`rafales jusqu'à ${Math.round(o.g)} km/h sur les crêtes`);if(o.a>=25)n.push('chaud, partir tôt');if(o.c>=60&&o.ws<20)p.push('ciel voilé : pas de coup de chaud')}
+  if(o.pp>=40)n.push(`risque d'averse (${Math.round(o.pp)} %)`);else p.push('pas de pluie prévue');
+  return {p,n};
+}
+function vActVerdict(day,act){
+  const L=vZoneWx(day).map(o=>({...o,s:vActScore(o,act)})).sort((a,b)=>b.s-a.s||(act==='rando'?a.ws-b.ws:(b.sun??0)-(a.sun??0)));
+  if(!L.length)return '';
+  const top=L[0],w=vActWhy(top,act),low=L[L.length-1];
+  let t=act==='visite'&&L.every(o=>o.s>=85)?`👉 Pas de pluie prévue : visites possibles partout. Profitez-en plutôt pour la plage si le soleil est là, et gardez les musées pour un jour gris ou venté.`
+   :`👉 Plutôt <b>${VZT[top.z]}</b> : ${esc([...w.p,...w.n].join(', '))}.`;
+  if(low!==top&&top.s-low.s>=12){const wl=vActWhy(low,act);t+=` À éviter : ${esc(low.z)}${wl.n.length?', '+esc(wl.n[0]):''}.`}
+  const pz=Object.entries(VPZ).filter(([k,v])=>v===top.z).map(([k])=>k);
+  const sug=D.places.filter(p=>pz.includes(p.zone)&&(act==='rando'?p.rando:(p.cat==='culture'||p.cat==='village'))).sort((a,b)=>(+!!b.must)-(+!!a.must)).slice(0,4);
+  const table=`<div class="vzones">${L.map((o,i)=>`<div class="${i===0?'on':''}"><b>${esc(o.z)}</b><span class="vsc ${vCls(o.s)}">${o.s}</span><small>🌬️ ${Math.round(o.ws)} km/h</small><small>${o.pp>=40?'🌧️ '+Math.round(o.pp)+' %':'☀️ '+(o.sun!=null?fh(o.sun):'?')}</small></div>`).join('')}</div>`;
+  return `<p>${t}</p>${table}${sug.length?`<p class="vsug">${act==='rando'?'Randos':'À visiter'} dans cette zone : ${sug.map(p=>`<button class="chip" data-open="${p.id}">${esc(p.n.split(' (')[0])}</button>`).join(' ')}</p>`:''}`;
 }
 function vZoneTable(day){
   const Z=vZones(day);if(Z.length<2)return '';
@@ -2029,7 +2063,7 @@ function renderVent(){
    const strip=bl&&idx.length?`<div class="vhr vskyhr" aria-label="Ciel heure par heure à Playa Blanca">${idx.map(y=>{const w={cloud_cover:bl.cloud_cover[y.k],precipitation_probability:bl.precipitation_probability[y.k],precipitation:bl.precipitation[y.k]};return `<div><small>${y.h} h</small><span class="vsky">${vSky(w)}</span><small>${w.cloud_cover==null?'–':Math.round(w.cloud_cover)+' %'}</small></div>`}).join('')}</div>`:'';
    const line=vSkyLine('blanca',VS.day);
    const zv=vZoneVerdict(VS.day);
-   $('#vsky').innerHTML=line||sec.length||zv?`<div class="box vskybox"><h4>🧭 Nord, sud, ouest ? · ${vDate(VS.day)}</h4>${zv?`<p>${zv}</p>${vZoneTable(VS.day)}`:''}${line?`<p><b>Playa Blanca</b> · ${line}</p>`:''}${strip}${(t=>t?`<p>${t}</p>`:'')(vTideLine('blanca',VS.day))}</div>`:'';}
+   $('#vsky').innerHTML=line||sec.length||zv?`<div class="box vskybox"><h4>🧭 Nord, sud, ouest ? · ${vDate(VS.day)}</h4><div class="vbar vact">${Object.entries(VACT).map(([k,v])=>`<button class="pill" data-va="${k}" aria-pressed="${VS.act===k}">${v}</button>`).join('')}</div>${VS.act==='plage'?(zv?`<p>${zv}</p>${vZoneTable(VS.day)}`:''):vActVerdict(VS.day,VS.act)}${line?`<p><b>Playa Blanca</b> · ${line}</p>`:''}${strip}${(t=>t?`<p>${t}</p>`:'')(vTideLine('blanca',VS.day))}</div>`:'';}
   vMapUpdate(res,list);
   $('#vlist').innerHTML=res.length?res.map(vCard).join(''):`<div class="empty">Aucune plage à proposer avec ces critères${VS.mode==='baignade'?' (mode repérage baignade : tous les sites sont écartés à ce moment)':''}.</div>`;
   const out=list.length-res.length;
@@ -2051,6 +2085,7 @@ $('#v-vent').addEventListener('click',e=>{
   const d=e.target.closest('[data-vd]');if(d){VS.day=d.dataset.vd;renderVent();return}
   const h=e.target.closest('[data-vh]');if(h){VS.hour=h.dataset.vh==='best'?'best':+h.dataset.vh;renderVent();return}
   const m=e.target.closest('[data-vm]');if(m){VS.mode=m.dataset.vm;store.set('vmode',VS.mode);renderVent();return}
+  const va=e.target.closest('[data-va]');if(va){VS.act=va.dataset.va;store.set('vact',VS.act);renderVent();return}
   const sv=e.target.closest('[data-vsee]');if(sv){const c=document.getElementById('vb-'+sv.dataset.vsee);if(c){vmap&&vmap.closePopup();$$('.vb.hl').forEach(x=>x.classList.remove('hl'));c.classList.add('hl');scrollTo(0,c.getBoundingClientRect().top+scrollY-70)}return}
   if(e.target.closest('[data-vref]')){vTry=Date.now();ventFetch(true).then(vAfter);renderVent()}
 });
